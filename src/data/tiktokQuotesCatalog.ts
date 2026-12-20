@@ -1278,7 +1278,7 @@ export const TIKTOK_QUOTES_100: TemplateDefinition[] = QUOTES_DATA.map(
         showLogo: true,
         showQr: false,
         qrLabel: 'Simpan Quote',
-        qrCodeValue: `https://cek-resmi.sekolah.id/quotes/${num}`,
+        qrCodeValue: `https://cetakkilat.netlify.app/quotes/${num}`,
         showQrisBadge: false,
         fontStyle,
         uppercaseTitle: layoutId === 'brutalist_quote',

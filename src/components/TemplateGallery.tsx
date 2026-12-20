@@ -72,7 +72,7 @@ function LazyTemplatePreview({
           renderScale={1}
           content={{
             ...tpl.defaultContent,
-            qrCodeValue: `${brand.defaultVerifyBase}/${tpl.id}`,
+            qrCodeValue: `https://cetakkilat.netlify.app/?template=${tpl.id}`,
           }}
         />
       ) : (

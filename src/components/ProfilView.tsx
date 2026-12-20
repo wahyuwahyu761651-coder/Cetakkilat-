@@ -2,10 +2,12 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlarmClock,
   BookOpenText,
+  Calculator,
   Camera,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Cpu,
   Crown,
   Edit3,
   Film,
@@ -17,11 +19,13 @@ import {
   KeyRound,
   MapPin,
   MoonStar,
+  Palette,
   PiggyBank,
   Printer,
   Quote,
   Settings,
   SlidersHorizontal,
+  Smartphone,
   Store,
   Target,
   Trash2,
@@ -65,6 +69,9 @@ interface ProfilViewProps {
   onOpenPremiumModal: () => void;
   onOpenTokoModal: () => void;
   onOpenSettingsModal: () => void;
+  onOpenCetakUsaha?: (tab?: 'kalkulator' | 'invoice' | 'stok' | 'lacak' | 'konten') => void;
+  onOpenSuperTools?: (tab?: 'warnai' | 'qr' | 'stiker' | 'lockscreen' | 'bluetooth') => void;
+  onOpenMekatronikaLab?: () => void;
   onToggleFavoriteModule: (id: string) => void;
   onOpenModule: (mod: ProfileModuleDef) => void;
   onGoHome: () => void;
@@ -98,6 +105,9 @@ export function ProfilView({
   onOpenPremiumModal,
   onOpenTokoModal,
   onOpenSettingsModal,
+  onOpenCetakUsaha,
+  onOpenSuperTools,
+  onOpenMekatronikaLab,
   onToggleFavoriteModule,
   onOpenModule,
   onGoHome,
@@ -233,7 +243,7 @@ export function ProfilView({
     onChangeProfile({
       ...profile,
       name: draftName.trim() || 'CetakKilat',
-      email: draftEmail.trim() || 'owner@cetakkilat.app',
+      email: draftEmail.trim() || 'owner@cetakkilat.netlify.app',
     });
     setEditingProfile(false);
     onNotify('Profil berhasil disimpan.');
@@ -567,6 +577,50 @@ export function ProfilView({
               <p className="truncate text-xs font-extrabold text-white">Pengaturan &amp; Bantuan</p>
               <p className="truncate text-[10px] text-slate-400">Tema · Huruf · PIN · FAQ</p>
             </div>
+          </button>
+        </section>
+
+        {/* Quick-Launch Super Studios: Kalkulator/Invoice, Warnai/QR, Lab Mekatronika, Lockscreen/BT */}
+        <section className="grid grid-cols-4 gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenCetakUsaha?.('kalkulator')}
+            className="ck-card flex flex-col items-center gap-1 rounded-2xl p-2.5 text-center hover:border-[#FACC15]/70 cursor-pointer"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FACC15]/20 text-[#FACC15]">
+              <Calculator className="h-4.5 w-4.5" />
+            </span>
+            <span className="text-[10px] font-extrabold text-white leading-tight">Kalkulator &amp; Invoice</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenSuperTools?.('warnai')}
+            className="ck-card flex flex-col items-center gap-1 rounded-2xl p-2.5 text-center hover:border-pink-400/70 cursor-pointer"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-500/20 text-pink-300">
+              <Palette className="h-4.5 w-4.5" />
+            </span>
+            <span className="text-[10px] font-extrabold text-white leading-tight">Warnai &amp; QR</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenMekatronikaLab?.()}
+            className="ck-card flex flex-col items-center gap-1 rounded-2xl p-2.5 text-center hover:border-cyan-400/70 cursor-pointer"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300">
+              <Cpu className="h-4.5 w-4.5" />
+            </span>
+            <span className="text-[10px] font-extrabold text-white leading-tight">Lab Mekatronika</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenSuperTools?.('lockscreen')}
+            className="ck-card flex flex-col items-center gap-1 rounded-2xl p-2.5 text-center hover:border-emerald-400/70 cursor-pointer"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
+              <Smartphone className="h-4.5 w-4.5" />
+            </span>
+            <span className="text-[10px] font-extrabold text-white leading-tight">Lockscreen &amp; BT</span>
           </button>
         </section>
 

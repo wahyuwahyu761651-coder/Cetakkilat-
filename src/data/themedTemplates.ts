@@ -164,7 +164,7 @@ function makeTpl(o: SeedOptions): TemplateDefinition {
       showLogo: true,
       showQr: o.showQr ?? true,
       qrLabel: o.qrLabel,
-      qrCodeValue: `https://cek-resmi.sekolah.id/SMAN1-BDG/${o.id}`,
+      qrCodeValue: `https://cetakkilat.netlify.app/${o.id}`,
       showQrisBadge: Boolean(o.showQrisBadge),
       fontStyle: o.fontStyle ?? 'display',
       photoFilter: o.photoFilter ?? 'none',

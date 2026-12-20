@@ -267,26 +267,57 @@ export function PersistentBottomChrome({
     { id: 'profil', label: 'Profil', icon: User },
   ];
 
+  // Media Session API for Android/browser lockscreen metadata & controls
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentTrack.title,
+        artist: currentTrack.artist,
+        album: 'CetakKilat Musik',
+        artwork: currentTrack.coverUrl
+          ? [{ src: currentTrack.coverUrl, sizes: '512x512', type: 'image/jpeg' }]
+          : [],
+      });
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (!isPlaying) onTogglePlay();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (isPlaying) onTogglePlay();
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', onPrev);
+      navigator.mediaSession.setActionHandler('nexttrack', onNext);
+    } catch {
+      // ignore unsupported handlers
+    }
+  }, [currentTrack, isPlaying, onTogglePlay, onPrev, onNext]);
+
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const isSpotifyView = activeView === 'musik';
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 pointer-events-none">
       <div className="pointer-events-auto mx-auto max-w-6xl px-2 sm:px-4">
-        {/* Persistent Mini Music Player across ALL 5 tabs */}
-        <div className="mb-1 overflow-hidden rounded-2xl border border-[#2A395B] bg-[#10182B]/95 backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.45)]">
-          <div className="h-[2px] w-full bg-slate-800">
-            <div
-              className="h-full bg-[#FACC15] transition-[width] duration-300"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+        {/* Persistent Liquid Glass Mini Music Player across ALL 5 tabs */}
+        <div
+          className={`mb-1 overflow-hidden rounded-2xl ${
+            isSpotifyView
+              ? 'ck-liquid-player'
+              : 'ck-liquid-player border-[#2A395B]'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2.5 px-3 py-2">
             <button
               type="button"
               onClick={() => onSelectView('musik')}
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
             >
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-slate-800 border border-slate-700">
+              <div
+                className={`relative h-10 w-10 shrink-0 overflow-hidden bg-slate-800 border border-white/20 ${
+                  isPlaying ? 'rounded-full ck-vinyl-spin' : 'rounded-xl'
+                }`}
+              >
                 {currentTrack.coverUrl ? (
                   <img
                     src={currentTrack.coverUrl}
@@ -295,17 +326,18 @@ export function PersistentBottomChrome({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[#FACC15]">
+                  <div className="flex h-full w-full items-center justify-center text-[#22C55E]">
                     <Music2 className="h-4 w-4" />
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-white leading-tight">
-                  {currentTrack.title}
+                <p className="truncate text-xs font-extrabold text-white leading-tight flex items-center gap-1">
+                  <span className="truncate">{currentTrack.title}</span>
+                  <span className="text-[#22C55E] shrink-0">⚡</span>
                 </p>
-                <p className="truncate text-[11px] text-slate-400 leading-tight mt-0.5">
-                  {currentTrack.artist} · {currentTrack.source === 'youtube' ? 'YouTube' : currentTrack.source === 'upload' ? 'MP3' : 'Lo-Fi'} · <span className="tabular-nums">{fmtSec(currentTime)}/{fmtSec(duration)}</span>
+                <p className="truncate text-[11px] text-slate-300 leading-tight mt-0.5">
+                  {currentTrack.artist} · <span className="tabular-nums">{fmtSec(currentTime)}/{fmtSec(duration)}</span>
                 </p>
               </div>
             </button>
@@ -315,54 +347,70 @@ export function PersistentBottomChrome({
                 type="button"
                 onClick={onPrev}
                 aria-label="Lagu sebelumnya"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer"
+                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/10 cursor-pointer"
               >
                 <SkipBack className="h-4 w-4" />
               </button>
               <button
                 type="button"
-                onClick={onTogglePlay}
-                aria-label={isPlaying ? 'Jeda musik' : 'Putar musik'}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FACC15] text-[#080D18] shadow-sm hover:bg-[#FDE047] cursor-pointer"
-              >
-                {isPlaying ? <Pause className="h-4 w-4 fill-[#080D18]" /> : <Play className="h-4 w-4 fill-[#080D18] ml-0.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={onNext}
-                aria-label="Lagu berikutnya"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer"
-              >
-                <SkipForward className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
                 onClick={onToggleLike}
                 aria-label="Tambah ke Favorit"
-                className={`hidden sm:flex h-8 w-8 items-center justify-center rounded-full cursor-pointer ${
-                  isLiked ? 'text-rose-400' : 'text-slate-400 hover:text-white'
+                className={`flex h-8 w-8 items-center justify-center rounded-full cursor-pointer ${
+                  isLiked ? 'text-[#22C55E]' : 'text-slate-200 hover:text-white'
                 }`}
               >
-                <Heart className={`h-4 w-4 ${isLiked ? 'fill-rose-400' : ''}`} />
+                <Heart className={`h-4 w-4 ${isLiked ? 'fill-[#22C55E]' : ''}`} />
               </button>
               <button
                 type="button"
                 onClick={onOpenLyrics}
                 aria-label="Lihat Lirik"
                 title="Lihat Lirik"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-300 hover:bg-slate-800 hover:text-[#22D3EE] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/10 hover:text-[#22C55E] cursor-pointer"
               >
                 <ListMusic className="h-4 w-4" />
               </button>
+              <button
+                type="button"
+                onClick={onNext}
+                aria-label="Lagu berikutnya"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-200 hover:bg-white/10 cursor-pointer"
+              >
+                <SkipForward className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onTogglePlay}
+                aria-label={isPlaying ? 'Jeda musik' : 'Putar musik'}
+                className={`flex h-9 w-9 items-center justify-center rounded-full shadow-md cursor-pointer ${
+                  isSpotifyView
+                    ? 'bg-[#22C55E] text-[#04140A] hover:bg-[#4ADE80]'
+                    : 'bg-[#FACC15] text-[#080D18] hover:bg-[#FDE047]'
+                }`}
+              >
+                {isPlaying ? (
+                  <Pause className="h-4 w-4 fill-current" />
+                ) : (
+                  <Play className="h-4 w-4 fill-current ml-0.5" />
+                )}
+              </button>
             </div>
+          </div>
+          <div className="h-[2.5px] w-full bg-white/10">
+            <div
+              className={`h-full transition-[width] duration-300 ${
+                isSpotifyView ? 'bg-[#22C55E]' : 'bg-[#FACC15]'
+              }`}
+              style={{ width: `${pct}%` }}
+            />
           </div>
         </div>
       </div>
 
-      {/* Bottom 5-Tab Navigation Bar */}
+      {/* Bottom 5-Tab Navigation Bar with Liquid Glass */}
       <nav
         aria-label="Navigasi utama"
-        className="pointer-events-auto border-t border-[#1E293B] bg-[#080D18]/98 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+        className="ck-liquid-nav pointer-events-auto pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mx-auto grid max-w-6xl grid-cols-5">
           {navItems.map((item) => {
@@ -377,7 +425,7 @@ export function PersistentBottomChrome({
                 type="button"
                 onClick={() => onSelectView(item.id)}
                 className={`relative flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active ? 'text-[#FACC15]' : 'text-slate-400 hover:text-slate-200'
+                  active ? 'text-[#FACC15]' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {active && (

@@ -476,7 +476,7 @@ function buildCatalog(): TemplateDefinition[] {
             showLogo: true,
             showQr: true,
             qrLabel: `Info ${topic.label.split(' ').slice(0, 2).join(' ')}`,
-            qrCodeValue: `https://cek-resmi.sekolah.id/SMAN1-BDG/${id}`,
+            qrCodeValue: `https://cetakkilat.netlify.app/${id}`,
             showQrisBadge: layoutId === 'kantin_promo',
             fontStyle,
             photoFilter,

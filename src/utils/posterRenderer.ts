@@ -91,7 +91,7 @@ function loadImage(src: string | null): Promise<HTMLImageElement | null> {
 }
 
 function getQrCanvas(value: string, darkColor: string): Promise<HTMLCanvasElement | null> {
-  const safeValue = (value || 'https://cek-resmi.sekolah.id').trim();
+  const safeValue = (value || 'https://cetakkilat.netlify.app').trim();
   const key = `${safeValue}::${darkColor}`;
   const existing = qrCache.get(key);
   if (existing) return existing;

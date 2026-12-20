@@ -238,7 +238,7 @@ export function BrandSettings({ brand, onChange, onNotify }: BrandSettingsProps)
               type="url"
               value={brand.defaultVerifyBase}
               onChange={(e) => onChange({ ...brand, defaultVerifyBase: e.target.value })}
-              placeholder="https://cek-resmi.sekolah.id/SMAN1-BDG"
+              placeholder="https://cetakkilat.netlify.app"
               className="mt-1.5 w-full rounded-lg border border-slate-200 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
             <p className="mt-1.5 text-xs text-slate-500">

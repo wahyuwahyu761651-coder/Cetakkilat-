@@ -369,6 +369,14 @@ export function PremiumModal({
                     Kirim Konfirmasi
                   </button>
                 </div>
+                <a
+                  href={`https://wa.me/6285177919427?text=${encodeURIComponent(`Halo Owner CetakKilat (085177919427), saya mau aktivasi Premium paket ${selectedPkg.label} total ${formatRupiah(finalPrice)}. Nama: ${customerName || '-'} `)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-xs font-extrabold text-[#052E16]"
+                >
+                  Kirim Bukti via WA Owner (085177919427)
+                </a>
               </div>
 
               {reasonFeature && (

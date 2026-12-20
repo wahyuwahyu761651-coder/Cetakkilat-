@@ -260,6 +260,15 @@ export function getDaysUntilExpiry(expiresAt: string | null): number | null {
 }
 
 // App Preferences (Accessibility, Battery Saver, Language, Notifications, PIN)
+export interface LockscreenPrefs {
+  jam: boolean;
+  alarm: boolean;
+  azan: boolean;
+  ngaji: boolean;
+  lagu: boolean;
+  dimAlwaysOn: boolean;
+}
+
 export interface AppPrefs {
   onboardingDone: boolean;
   lang: 'id' | 'en';
@@ -267,6 +276,9 @@ export interface AppPrefs {
   fontScale: 'small' | 'medium' | 'large';
   batterySaver: boolean;
   animationsOff: boolean;
+  liquidGlass: boolean;
+  autoSaveGallery: boolean;
+  bluetoothPrinterName: string | null;
   pinCode: string | null; // simple local PIN for locking sensitive data
   notif: {
     sholat: boolean;
@@ -275,6 +287,7 @@ export interface AppPrefs {
     tagihan: boolean;
     backup: boolean;
   };
+  lockscreen: LockscreenPrefs;
   favoriteModuleIds: string[];
   recentModuleIds: string[];
 }
@@ -288,6 +301,9 @@ export const DEFAULT_APP_PREFS: AppPrefs = {
   fontScale: 'medium',
   batterySaver: true, // HP kentang friendly default!
   animationsOff: true, // heavy 3D/AR/anim off by default!
+  liquidGlass: true, // Liquid Glass strictly on bottom nav, mini player, floating cards & search popup
+  autoSaveGallery: true,
+  bluetoothPrinterName: null,
   pinCode: null,
   notif: {
     sholat: true,
@@ -295,6 +311,14 @@ export const DEFAULT_APP_PREFS: AppPrefs = {
     pesanan: true,
     tagihan: true,
     backup: false,
+  },
+  lockscreen: {
+    jam: true,
+    alarm: true,
+    azan: true,
+    ngaji: false,
+    lagu: true,
+    dimAlwaysOn: false,
   },
   favoriteModuleIds: ['m20', 'm6', 'm8', 'm30'],
   recentModuleIds: ['m20', 'm1', 'm6'],
@@ -309,6 +333,7 @@ export function loadAppPrefs(): AppPrefs {
       ...DEFAULT_APP_PREFS,
       ...parsed,
       notif: { ...DEFAULT_APP_PREFS.notif, ...(parsed.notif || {}) },
+      lockscreen: { ...DEFAULT_APP_PREFS.lockscreen, ...(parsed.lockscreen || {}) },
       favoriteModuleIds: Array.isArray(parsed.favoriteModuleIds)
         ? parsed.favoriteModuleIds
         : DEFAULT_APP_PREFS.favoriteModuleIds,

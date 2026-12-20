@@ -449,7 +449,7 @@ export function CanvaHome({
                       renderScale={1.25}
                       content={{
                         ...tpl.defaultContent,
-                        qrCodeValue: `${brand.defaultVerifyBase}/${tpl.id}`,
+                        qrCodeValue: `https://cetakkilat.netlify.app/?template=${tpl.id}`,
                       }}
                     />
                   </div>

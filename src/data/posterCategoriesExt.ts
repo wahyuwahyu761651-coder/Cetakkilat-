@@ -50,7 +50,7 @@ const makeSimple = (
     showLogo: true,
     showQr: false,
     qrLabel: 'Scan Info Lengkap',
-    qrCodeValue: `https://cetakkilat.app/${id}`,
+    qrCodeValue: `https://cetakkilat.netlify.app/?template=${id}`,
     showQrisBadge: false,
     depth3d: true,
     ...extra,

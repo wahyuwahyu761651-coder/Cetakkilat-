@@ -14,8 +14,8 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
   bio: 'Desain Cepat, Hasil Kilat!',
   location: 'Indonesia',
   institution: 'CetakKilat Studio',
-  website: 'cetakkilat.app',
-  email: 'owner@cetakkilat.app',
+  website: 'https://cetakkilat.netlify.app/',
+  email: 'owner@cetakkilat.netlify.app',
   avatarDataUrl: null, // Default gray avatar ring kuning (no person photo)
   bannerMode: 'photo',
   bannerPhotoUrl: DUBAI_SKYLINE_BANNER, // Dubai night skyline matching Ref 5!

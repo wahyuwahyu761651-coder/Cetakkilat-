@@ -330,7 +330,7 @@ export function SettingsHelpModal({
     { key: 'backup', label: 'Pengingat Backup', desc: 'Ingatkan cadangan JSON berkala' },
   ];
 
-  const waHref = `https://wa.me/6281234567890?text=${encodeURIComponent(
+  const waHref = `https://wa.me/6285177919427?text=${encodeURIComponent(
     feedbackText.trim()
       ? `Halo Owner CetakKilat, masukan/laporan: ${feedbackText.trim()}`
       : 'Halo Owner CetakKilat, saya mau bertanya tentang aplikasi.'
@@ -486,6 +486,15 @@ export function SettingsHelpModal({
                     checked={prefs.animationsOff}
                     onChange={(e) => onChangePrefs({ ...prefs, animationsOff: e.target.checked })}
                     className="h-5 w-5 accent-[#FACC15]"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="text-slate-300">Efek Liquid Glass (Menu Bawah &amp; Mini Player)</span>
+                  <input
+                    type="checkbox"
+                    checked={prefs.liquidGlass}
+                    onChange={(e) => onChangePrefs({ ...prefs, liquidGlass: e.target.checked })}
+                    className="h-5 w-5 accent-[#22D3EE]"
                   />
                 </label>
               </div>

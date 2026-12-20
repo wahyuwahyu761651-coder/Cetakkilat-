@@ -56,7 +56,7 @@ const TOKO_KEY = 'cetakkilat_toko_state_v1';
 
 const DEFAULT_TOKO: TokoStoreState = {
   storeName: 'CetakKilat Desain Studio',
-  whatsapp: '6281234567890',
+  whatsapp: '6285177919427',
   address: 'Jualan File Siap Cetak · Kirim ke Mitra / Cetak Sendiri',
   hours: '08:00 – 21:00 WIB',
   status: 'Buka',
@@ -499,7 +499,7 @@ export function TokoPesananModal({
               <button
                 type="button"
                 onClick={async () => {
-                  const shareUrl = `${window.location.origin}?katalog=${encodeURIComponent(toko.storeName)}`;
+                  const shareUrl = `https://cetakkilat.netlify.app/?katalog=${encodeURIComponent(toko.storeName)}`;
                   try {
                     await navigator.clipboard.writeText(shareUrl);
                     onNotify('Link katalog publik disalin! Siap bagikan ke WA / TikTok.');

@@ -112,6 +112,9 @@ import {
 import { ProfileModuleDef } from './data/profileModules30';
 
 const LazyModuleWorkspaceModal = lazy(() => import('./components/ModuleWorkspaceModal'));
+const LazyCetakUsahaModal = lazy(() => import('./components/CetakUsahaModal'));
+const LazySuperToolsModal = lazy(() => import('./components/SuperToolsModal'));
+const LazyMekatronikaLabModal = lazy(() => import('./components/MekatronikaLabModal'));
 
 function buildPageFromTemplate(tpl: TemplateDefinition, brand: BrandKit): DesignPage {
   return {
@@ -123,7 +126,7 @@ function buildPageFromTemplate(tpl: TemplateDefinition, brand: BrandKit): Design
     useCustomPrimary: false,
     content: {
       ...tpl.defaultContent,
-      qrCodeValue: `${brand.defaultVerifyBase}/${tpl.id}`,
+      qrCodeValue: `https://cetakkilat.netlify.app/?template=${tpl.id}`,
       layers: tpl.defaultContent.layers ? [...tpl.defaultContent.layers] : [],
     },
   };
@@ -183,6 +186,9 @@ export default function App() {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => !loadAppPrefs().onboardingDone);
   const [activeModule, setActiveModule] = useState<ProfileModuleDef | null>(null);
+  const [cetakUsahaTab, setCetakUsahaTab] = useState<'kalkulator' | 'invoice' | 'stok' | 'lacak' | 'konten' | null>(null);
+  const [superToolsTab, setSuperToolsTab] = useState<'warnai' | 'qr' | 'stiker' | 'lockscreen' | 'bluetooth' | null>(null);
+  const [mekaLabOpen, setMekaLabOpen] = useState(false);
 
   // Music Player State (stays alive across ALL 5 tabs!)
   const [customTracks, setCustomTracks] = useState<MusicTrack[]>(() => loadCustomTracks());
@@ -264,6 +270,31 @@ export default function App() {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
+  }, []);
+
+  // Deep-link support: https://cetakkilat.netlify.app/?template=<id> opens that template directly
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tplId = params.get('template');
+      if (!tplId) return;
+      const found = POSTER_TEMPLATES.find((t) => t.id === tplId);
+      if (!found) return;
+      const newPage = buildPageFromTemplate(found, brand);
+      setProjectTitle(found.name);
+      setRatioId(found.defaultRatio);
+      setOrientation('portrait');
+      setPages([newPage]);
+      setActivePageIndex(0);
+      setSelectedLayerId(null);
+      setUseRefBirthdayPoster(false);
+      setEditorMode('poster');
+      setView('editor');
+      showNotice(`Template "${found.name}" dibuka dari link.`);
+    } catch {
+      // ignore invalid URL
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Toast auto-dismiss
@@ -851,6 +882,7 @@ export default function App() {
       data-theme={appPrefs.theme}
       data-font={appPrefs.fontScale}
       data-anim={appPrefs.animationsOff ? 'off' : 'on'}
+      data-liquid={appPrefs.liquidGlass ? 'on' : 'off'}
     >
       {/* Persistent hidden HTML5 Audio for uploaded MP3/WAV */}
       <audio
@@ -921,6 +953,7 @@ export default function App() {
       <div className={view === 'musik' ? 'block' : 'hidden'}>
         <FeatureErrorBoundary label="Musik">
           <MusikView
+            profileName={profile.name}
             avatarDataUrl={profile.avatarDataUrl}
             manualOffline={manualOffline}
             isOnline={isOnline}
@@ -933,6 +966,7 @@ export default function App() {
             currentTrack={currentTrack}
             isPlaying={isPlaying}
             currentTime={currentTime}
+            duration={duration}
             externalLyricsTrack={externalLyricsTrack}
             onClearExternalLyrics={() => setExternalLyricsTrack(null)}
             onGoHome={() => setView('home')}
@@ -942,6 +976,8 @@ export default function App() {
             onToggleLike={handleToggleLikeTrack}
             onUploadAudio={(f) => void handleUploadAudio(f)}
             onDeleteCustomTrack={handleDeleteCustomTrack}
+            onNext={handleNextTrack}
+            onPrev={handlePrevTrack}
           />
         </FeatureErrorBoundary>
       </div>
@@ -1185,6 +1221,9 @@ export default function App() {
             }}
             onOpenTokoModal={() => setTokoModalOpen(true)}
             onOpenSettingsModal={() => setSettingsModalOpen(true)}
+            onOpenCetakUsaha={(tab = 'kalkulator') => setCetakUsahaTab(tab)}
+            onOpenSuperTools={(tab = 'warnai') => setSuperToolsTab(tab)}
+            onOpenMekatronikaLab={() => setMekaLabOpen(true)}
             onToggleFavoriteModule={handleToggleFavoriteModule}
             onOpenModule={handleOpenModule}
             onGoHome={() => setView('home')}
@@ -1365,6 +1404,40 @@ export default function App() {
               setPremiumReasonFeature(reason || null);
               setPremiumModalOpen(true);
             }}
+            onNotify={showNotice}
+          />
+        </Suspense>
+      )}
+
+      {cetakUsahaTab && (
+        <Suspense fallback={null}>
+          <LazyCetakUsahaModal
+            open={true}
+            initialTab={cetakUsahaTab}
+            onClose={() => setCetakUsahaTab(null)}
+            onNotify={showNotice}
+          />
+        </Suspense>
+      )}
+
+      {superToolsTab && (
+        <Suspense fallback={null}>
+          <LazySuperToolsModal
+            open={true}
+            initialTab={superToolsTab}
+            prefs={appPrefs}
+            onChangePrefs={setAppPrefs}
+            onClose={() => setSuperToolsTab(null)}
+            onNotify={showNotice}
+          />
+        </Suspense>
+      )}
+
+      {mekaLabOpen && (
+        <Suspense fallback={null}>
+          <LazyMekatronikaLabModal
+            open={true}
+            onClose={() => setMekaLabOpen(false)}
             onNotify={showNotice}
           />
         </Suspense>

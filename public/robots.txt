@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cetakkilat.netlify.app/sitemap.xml
