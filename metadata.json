@@ -1,0 +1,6 @@
+{
+  "name": "CetakKilat",
+  "description": "Pembuat poster instan untuk sekolah, OSIS, kantin, dan UMKM Indonesia lengkap dengan brand sekolah terkunci dan QR verifikasi anti-hoaks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
