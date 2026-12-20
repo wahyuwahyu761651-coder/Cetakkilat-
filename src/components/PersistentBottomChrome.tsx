@@ -370,7 +370,7 @@ export function PersistentBottomChrome({
             const active =
               activeView === item.id ||
               (item.id === 'home' && activeView === 'templates') ||
-              (item.id === 'profil' && activeView === 'brand');
+              (item.id === 'profil' && (activeView === 'brand' || activeView === 'video_template'));
             return (
               <button
                 key={item.id}

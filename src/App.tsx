@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   GENERATED_PHOTOS,
   POSTER_TEMPLATES,
@@ -26,6 +26,7 @@ import {
   TemplateDefinition,
   ToolModalId,
   UserProfile,
+  VideoTemplateHandoff,
 } from './types';
 import {
   exportPosterThumbnail,
@@ -83,6 +84,7 @@ import { MusikView } from './components/MusikView';
 import { EditorView } from './components/EditorView';
 import { ProyekView } from './components/ProyekView';
 import { ProfilView } from './components/ProfilView';
+import { VideoTemplateView } from './components/VideoTemplateView';
 import { TemplateGallery } from './components/TemplateGallery';
 import { BrandSettings } from './components/BrandSettings';
 import { PresentModal } from './components/PresentModal';
@@ -93,6 +95,23 @@ import {
   PersistentYouTubeAudio,
 } from './components/PersistentBottomChrome';
 import { FeatureErrorBoundary } from './components/FeatureErrorBoundary';
+import { PremiumModal } from './components/PremiumModal';
+import { TokoPesananModal } from './components/TokoPesananModal';
+import { OnboardingModal, SettingsHelpModal } from './components/OnboardingAndSettings';
+import {
+  AppPrefs,
+  LIMIT_LABELS,
+  LimitFeatureKey,
+  TierState,
+  getRemainingLimit,
+  loadAppPrefs,
+  loadTierState,
+  saveAppPrefs,
+  saveTierState,
+} from './utils/tierSystem';
+import { ProfileModuleDef } from './data/profileModules30';
+
+const LazyModuleWorkspaceModal = lazy(() => import('./components/ModuleWorkspaceModal'));
 
 function buildPageFromTemplate(tpl: TemplateDefinition, brand: BrandKit): DesignPage {
   return {
@@ -150,8 +169,20 @@ export default function App() {
   const [activeToolModal, setActiveToolModal] = useState<ToolModalId>(null);
   const [quoteInitialTheme, setQuoteInitialTheme] = useState<QuoteThemeId>('buku');
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false);
+  const [videoHandoff, setVideoHandoff] = useState<VideoTemplateHandoff | null>(null);
+  const [videoShowHistory, setVideoShowHistory] = useState(false);
   const [activeAlarmAlert, setActiveAlarmAlert] = useState<ActiveAlarmAlert | null>(null);
   const lastFiredAlarmRef = useRef<string>('');
+
+  // Super-App 3-Tier, Accessibility Prefs, Store & 30-Module states
+  const [tierState, setTierState] = useState<TierState>(() => loadTierState());
+  const [appPrefs, setAppPrefs] = useState<AppPrefs>(() => loadAppPrefs());
+  const [premiumModalOpen, setPremiumModalOpen] = useState(false);
+  const [premiumReasonFeature, setPremiumReasonFeature] = useState<LimitFeatureKey | null>(null);
+  const [tokoModalOpen, setTokoModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => !loadAppPrefs().onboardingDone);
+  const [activeModule, setActiveModule] = useState<ProfileModuleDef | null>(null);
 
   // Music Player State (stays alive across ALL 5 tabs!)
   const [customTracks, setCustomTracks] = useState<MusicTrack[]>(() => loadCustomTracks());
@@ -179,10 +210,11 @@ export default function App() {
 
   // Editor state (poster OR own image / photocopy / pas foto / banner / stiker)
   const [editorMode, setEditorMode] = useState<'poster' | 'image'>('poster');
+  const [useRefBirthdayPoster, setUseRefBirthdayPoster] = useState<boolean>(true);
   const [imageToolMode, setImageToolMode] = useState<ImageEditToolMode>('general');
   const [uploadedOwnImageUrl, setUploadedOwnImageUrl] = useState<string | null>(null);
-  const [projectTitle, setProjectTitle] = useState<string>(initialTemplate.name);
-  const [ratioId, setRatioId] = useState<AspectRatioId>(initialTemplate.defaultRatio);
+  const [projectTitle, setProjectTitle] = useState<string>('Undangan Ulang Tahun');
+  const [ratioId, setRatioId] = useState<AspectRatioId>('A4');
   const [orientation, setOrientation] = useState<PosterOrientation>('portrait');
   const [pages, setPages] = useState<DesignPage[]>(() => [
     buildPageFromTemplate(initialTemplate, initialBrand),
@@ -219,6 +251,8 @@ export default function App() {
   useEffect(() => savePrayerAlarmEnabled(prayerAlarmEnabled), [prayerAlarmEnabled]);
   useEffect(() => saveDigitalAlarmEnabled(digitalAlarmEnabled), [digitalAlarmEnabled]);
   useEffect(() => saveDigitalAlarms(digitalAlarms), [digitalAlarms]);
+  useEffect(() => saveTierState(tierState), [tierState]);
+  useEffect(() => saveAppPrefs(appPrefs), [appPrefs]);
 
   // Real online/offline network detection (never silently flips manualOffline!)
   useEffect(() => {
@@ -240,6 +274,46 @@ export default function App() {
   }, [toast]);
 
   const showNotice = useCallback((message: string) => setToast(message), []);
+
+  // Polite limit checker: returns true if allowed (and increments counter on Gratis), else opens Premium modal gently
+  const consumeLimit = useCallback(
+    (key: LimitFeatureKey): boolean => {
+      const info = getRemainingLimit(tierState, key);
+      if (info.unlimited) return true;
+      if (info.remaining <= 0) {
+        setPremiumReasonFeature(key);
+        setPremiumModalOpen(true);
+        showNotice(`Limit ${LIMIT_LABELS[key].label} hari ini habis. Tunggu besok jam 00.00 atau Upgrade.`);
+        return false;
+      }
+      setTierState((prev) => ({
+        ...prev,
+        usage: { ...prev.usage, [key]: (prev.usage[key] || 0) + 1 },
+      }));
+      return true;
+    },
+    [tierState, showNotice]
+  );
+
+  const handleOpenModule = useCallback((mod: ProfileModuleDef) => {
+    setActiveModule(mod);
+    setAppPrefs((prev) => ({
+      ...prev,
+      recentModuleIds: [mod.id, ...prev.recentModuleIds.filter((id) => id !== mod.id)].slice(0, 6),
+    }));
+  }, []);
+
+  const handleToggleFavoriteModule = useCallback((id: string) => {
+    setAppPrefs((prev) => {
+      const exists = prev.favoriteModuleIds.includes(id);
+      return {
+        ...prev,
+        favoriteModuleIds: exists
+          ? prev.favoriteModuleIds.filter((x) => x !== id)
+          : [id, ...prev.favoriteModuleIds].slice(0, 12),
+      };
+    });
+  }, []);
 
   // Global background Prayer Time (WIB) & Digital Alarm watcher across ALL tabs
   useEffect(() => {
@@ -539,6 +613,7 @@ export default function App() {
     setHistoryPast([]);
     setHistoryFuture([]);
     setSelectedLayerId(null);
+    setUseRefBirthdayPoster(false);
     setEditorMode('poster');
     setRecentTemplateIds((prev) => [tpl.id, ...prev.filter((id) => id !== tpl.id)].slice(0, 24));
     setView('editor');
@@ -566,6 +641,7 @@ export default function App() {
     setHistoryPast([]);
     setHistoryFuture([]);
     setSelectedLayerId(null);
+    setUseRefBirthdayPoster(false);
     setEditorMode('poster');
     setView('editor');
     showNotice(`Kanvas kosong ${nextRatioId} siap dipakai.`);
@@ -598,6 +674,7 @@ export default function App() {
   );
 
   const handleExportHD = useCallback(async () => {
+    if (!consumeLimit('download_poster')) return;
     setIsExporting(true);
     try {
       const dataUrl = await exportPosterToDataUrl(
@@ -630,9 +707,10 @@ export default function App() {
     } finally {
       setIsExporting(false);
     }
-  }, [activePage, activeRatio, effectivePalette, brand, projectTitle, ratioId, showNotice]);
+  }, [activePage, activeRatio, effectivePalette, brand, projectTitle, ratioId, showNotice, consumeLimit]);
 
   const handleSaveDraft = useCallback(async () => {
+    if (!consumeLimit('save_project')) return;
     setIsSaving(true);
     try {
       const firstPage = pages[0] || activePage;
@@ -675,7 +753,7 @@ export default function App() {
     } finally {
       setIsSaving(false);
     }
-  }, [pages, activePage, brand, activeRatio, projectTitle, activeTemplate.name, ratioId, orientation, showNotice]);
+  }, [pages, activePage, brand, activeRatio, projectTitle, activeTemplate.name, ratioId, orientation, showNotice, consumeLimit]);
 
   const handleOpenDraft = (draft: SavedDraft) => {
     const baseTpl = POSTER_TEMPLATES.find((t) => t.id === draft.templateId) || POSTER_TEMPLATES[0];
@@ -705,9 +783,33 @@ export default function App() {
     setHistoryPast([]);
     setHistoryFuture([]);
     setSelectedLayerId(null);
+    setUseRefBirthdayPoster(false);
     setEditorMode('poster');
     setView('editor');
     showNotice(`Melanjutkan proyek "${draft.name}".`);
+  };
+
+  const handleOpenRefProject = (name: string, nextRatioId: AspectRatioId) => {
+    const tplMatch =
+      POSTER_TEMPLATES.find((t) => t.name.toLowerCase().includes(name.toLowerCase().split(' ')[0])) ||
+      POSTER_TEMPLATES[0];
+    const pg = buildPageFromTemplate(tplMatch, brand);
+    pg.content = {
+      ...pg.content,
+      title: name,
+    };
+    setProjectTitle(name);
+    setRatioId(nextRatioId);
+    setOrientation('portrait');
+    setPages([pg]);
+    setActivePageIndex(0);
+    setHistoryPast([]);
+    setHistoryFuture([]);
+    setSelectedLayerId(null);
+    setUseRefBirthdayPoster(name.toLowerCase().includes('ulang tahun'));
+    setEditorMode('poster');
+    setView('editor');
+    showNotice(`Membuka "${name}".`);
   };
 
   const handleOpenTool = (tool: ToolModalId, quoteTheme?: QuoteThemeId) => {
@@ -744,7 +846,12 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#080D18] text-slate-50 app-ambient-fallback">
+    <div
+      className="ck-root relative min-h-screen bg-[#080D18] text-slate-50 app-ambient-fallback"
+      data-theme={appPrefs.theme}
+      data-font={appPrefs.fontScale}
+      data-anim={appPrefs.animationsOff ? 'off' : 'on'}
+    >
       {/* Persistent hidden HTML5 Audio for uploaded MP3/WAV */}
       <audio
         ref={audioRef}
@@ -847,6 +954,7 @@ export default function App() {
             isOnline={isOnline}
             mode={editorMode}
             imageToolMode={imageToolMode}
+            useRefBirthdayPoster={useRefBirthdayPoster}
             uploadedOwnImageUrl={uploadedOwnImageUrl}
             projectTitle={projectTitle}
             lastSavedAt={lastSavedAt}
@@ -871,7 +979,9 @@ export default function App() {
             isSaving={isSaving}
             onGoBack={() => setView('home')}
             onOpenProfile={() => setView('profil')}
+            onOpenAlarm={() => handleOpenTool('alarm')}
             onSwitchMode={setEditorMode}
+            onSwitchRefBirthday={setUseRefBirthdayPoster}
             onSetUploadedOwnImage={setUploadedOwnImageUrl}
             onChangeTitle={setProjectTitle}
             onChangeRatio={setRatioId}
@@ -983,6 +1093,7 @@ export default function App() {
             onCreateBlank={handleCreateBlank}
             onUploadOwnImage={(file) => void handleUploadOwnImage(file, 'general')}
             onOpenDraft={handleOpenDraft}
+            onOpenRefProject={handleOpenRefProject}
             onDuplicateDraft={(d) => {
               setDrafts((prev) => [
                 {
@@ -1024,11 +1135,15 @@ export default function App() {
           <ProfilView
             active={view === 'profil'}
             profile={profile}
+            tierState={tierState}
+            appPrefs={appPrefs}
             premiumEnabled={premiumEnabled}
             manualOffline={manualOffline}
             isOnline={isOnline}
             hasApiKey={Boolean(savedApiKey)}
             savedApiKeyPreview={savedApiKey}
+            draftCount={drafts.length}
+            customTrackCount={customTracks.length}
             prayerRegion={prayerRegion}
             prayerAlarmEnabled={prayerAlarmEnabled}
             digitalAlarmEnabled={digitalAlarmEnabled}
@@ -1060,6 +1175,18 @@ export default function App() {
               );
             }}
             onOpenTool={handleOpenTool}
+            onOpenVideoTemplate={(openHist = false) => {
+              setVideoShowHistory(openHist);
+              setView('video_template');
+            }}
+            onOpenPremiumModal={() => {
+              setPremiumReasonFeature(null);
+              setPremiumModalOpen(true);
+            }}
+            onOpenTokoModal={() => setTokoModalOpen(true)}
+            onOpenSettingsModal={() => setSettingsModalOpen(true)}
+            onToggleFavoriteModule={handleToggleFavoriteModule}
+            onOpenModule={handleOpenModule}
             onGoHome={() => setView('home')}
             onNotify={showNotice}
           />
@@ -1097,6 +1224,23 @@ export default function App() {
           </button>
           <BrandSettings brand={brand} onChange={setBrand} onNotify={showNotice} />
         </div>
+      )}
+
+      {view === 'video_template' && (
+        <FeatureErrorBoundary label="Video Template">
+          <VideoTemplateView
+            avatarDataUrl={profile.avatarDataUrl}
+            manualOffline={manualOffline}
+            isOnline={isOnline}
+            handoff={videoHandoff}
+            initialShowHistory={videoShowHistory}
+            onConsumeHandoff={() => setVideoHandoff(null)}
+            onBack={() => setView('profil')}
+            onOpenProfile={() => setView('profil')}
+            onOpenAlarm={() => handleOpenTool('alarm')}
+            onNotify={showNotice}
+          />
+        </FeatureErrorBoundary>
       )}
 
       {/* Persistent Mini Music Player + Bottom Navigation Bar across ALL 5 tabs */}
@@ -1144,6 +1288,11 @@ export default function App() {
         onTogglePrayerAlarm={setPrayerAlarmEnabled}
         onToggleDigitalAlarm={setDigitalAlarmEnabled}
         onChangeDigitalAlarms={setDigitalAlarms}
+        onSendToVideoTemplate={(handoff) => {
+          setVideoHandoff(handoff);
+          setVideoShowHistory(false);
+          setView('video_template');
+        }}
         onNotify={showNotice}
       />
 
@@ -1160,6 +1309,66 @@ export default function App() {
         alert={activeAlarmAlert}
         onDismiss={() => setActiveAlarmAlert(null)}
       />
+
+      <PremiumModal
+        open={premiumModalOpen}
+        reasonFeature={premiumReasonFeature}
+        tierState={tierState}
+        onClose={() => {
+          setPremiumModalOpen(false);
+          setPremiumReasonFeature(null);
+        }}
+        onUpdateTierState={setTierState}
+        onNotify={showNotice}
+      />
+
+      <TokoPesananModal
+        open={tokoModalOpen}
+        onClose={() => setTokoModalOpen(false)}
+        onNotify={showNotice}
+      />
+
+      <OnboardingModal
+        open={onboardingOpen}
+        prefs={appPrefs}
+        onChangePrefs={setAppPrefs}
+        onClose={() => setOnboardingOpen(false)}
+      />
+
+      <SettingsHelpModal
+        open={settingsModalOpen}
+        prefs={appPrefs}
+        onChangePrefs={setAppPrefs}
+        onReplayOnboarding={() => setOnboardingOpen(true)}
+        onClose={() => setSettingsModalOpen(false)}
+        onNotify={showNotice}
+      />
+
+      {activeModule && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[92] flex items-center justify-center bg-black/70 text-xs font-bold text-[#FACC15]">
+              Memuat modul...
+            </div>
+          }
+        >
+          <LazyModuleWorkspaceModal
+            mod={activeModule}
+            tierState={tierState}
+            prayerRegion={prayerRegion}
+            animationsOff={appPrefs.animationsOff}
+            onClose={() => setActiveModule(null)}
+            onConsumeLimit={consumeLimit}
+            onOpenToko={() => setTokoModalOpen(true)}
+            onOpenSettings={() => setSettingsModalOpen(true)}
+            onOpenPremium={(reason) => {
+              setPremiumReasonFeature(reason || null);
+              setPremiumModalOpen(true);
+            }}
+            onNotify={showNotice}
+          />
+        </Suspense>
+      )}
 
       {toast && (
         <div

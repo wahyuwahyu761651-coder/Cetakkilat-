@@ -1,6 +1,7 @@
 import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
+  ChevronRight,
   Crop,
   Download,
   Frame,
@@ -38,16 +39,35 @@ import { UploadedPhotoItem } from '../utils/storage';
 import { AppHeaderBar } from './AppHeaderBar';
 import { PosterCanvas } from './PosterCanvas';
 import { EditorWorkspace } from './EditorWorkspace';
+import { ReferenceBirthdayPoster } from './ReferencePosters';
 
-type QuickTool = 'teks' | 'stiker' | 'bingkai' | 'crop' | null;
+type QuickTool =
+  | 'teks'
+  | 'foto'
+  | 'stiker'
+  | 'bingkai'
+  | 'crop'
+  | 'latar'
+  | 'ukuran'
+  | 'layer'
+  | null;
 
-const STICKER_PRESETS = ['🔥 PROMO', '⭐ TERBAIK', '✔ RESMI', '💯 HD', '⚡ KILAT', '🎉 SPESIAL', '📌 PENTING', '👑 OWNER'];
+const STICKER_PRESETS = [
+  '🎉 PESTA',
+  '⭐ SPESIAL',
+  '🔥 PROMO',
+  '✔ RESMI',
+  '💯 HD',
+  '⚡ KILAT',
+  '🎈 ULTAH',
+  '👑 VIP',
+];
 
 const BG_COLOR_PRESETS = [
+  { id: 'navy', label: 'Navy Pesta', hex: '#0C1E3E' },
   { id: 'merah', label: 'Merah Pas Foto', hex: '#DC2626' },
   { id: 'biru', label: 'Biru Pas Foto', hex: '#2563EB' },
   { id: 'putih', label: 'Putih Bersih', hex: '#FFFFFF' },
-  { id: 'navy', label: 'Navy Gelap', hex: '#0F172A' },
   { id: 'kuning', label: 'Kuning Kilat', hex: '#FACC15' },
   { id: 'hijau', label: 'Hijau Emerald', hex: '#059669' },
 ];
@@ -71,12 +91,22 @@ const CROP_OPTIONS: { id: CropRatioId; label: string; ratio: string; dim: [numbe
   { id: '16:9', label: 'Banner 16:9', ratio: '16 / 9', dim: [1280, 720] },
 ];
 
+const SIZE_PRESETS: { id: AspectRatioId; label: string; dim: string }[] = [
+  { id: 'A4', label: 'A4', dim: '210 × 297 mm' },
+  { id: 'F4', label: 'F4 / Folio', dim: '215 × 330 mm' },
+  { id: 'A3', label: 'A3', dim: '297 × 420 mm' },
+  { id: '1:1', label: 'Persegi', dim: '1080 × 1080' },
+  { id: '4:5', label: 'Feed IG', dim: '1080 × 1350' },
+  { id: '9:16', label: 'Story', dim: '1080 × 1920' },
+];
+
 interface EditorViewProps {
   avatarDataUrl: string | null;
   manualOffline: boolean;
   isOnline: boolean;
   mode: 'poster' | 'image';
   imageToolMode: ImageEditToolMode;
+  useRefBirthdayPoster: boolean;
   uploadedOwnImageUrl: string | null;
   projectTitle: string;
   lastSavedAt: string | null;
@@ -99,7 +129,9 @@ interface EditorViewProps {
   isSaving: boolean;
   onGoBack: () => void;
   onOpenProfile: () => void;
+  onOpenAlarm: () => void;
   onSwitchMode: (mode: 'poster' | 'image') => void;
+  onSwitchRefBirthday: (useRefPoster: boolean) => void;
   onSetUploadedOwnImage: (dataUrl: string | null) => void;
   onChangeTitle: (t: string) => void;
   onChangeRatio: (id: AspectRatioId) => void;
@@ -133,6 +165,7 @@ export function EditorView(props: EditorViewProps) {
     isOnline,
     mode,
     imageToolMode,
+    useRefBirthdayPoster,
     uploadedOwnImageUrl,
     projectTitle,
     lastSavedAt,
@@ -154,7 +187,9 @@ export function EditorView(props: EditorViewProps) {
     isSaving,
     onGoBack,
     onOpenProfile,
+    onOpenAlarm,
     onSwitchMode,
+    onSwitchRefBirthday,
     onSetUploadedOwnImage,
     onChangeTitle,
     onChangeRatio,
@@ -184,6 +219,18 @@ export function EditorView(props: EditorViewProps) {
   const [quickTool, setQuickTool] = useState<QuickTool>('teks');
   const [showFullStudio, setShowFullStudio] = useState(false);
 
+  // Reference 3 Birthday Invitation live state
+  const [refTitle, setRefTitle] = useState('Undangan Ulang Tahun');
+  const [refName, setRefName] = useState('Nabila Putri');
+  const [refAge, setRefAge] = useState('Yang ke-7 Tahun');
+  const [refDate, setRefDate] = useState('Sabtu, 14 Juni 2025');
+  const [refTime, setRefTime] = useState('Pukul 15.00 WIB');
+  const [refLoc, setRefLoc] = useState('Jl. Mawar Indah No. 12, Bandung');
+  const [refFrame, setRefFrame] = useState<string>('none');
+  const [refStickers, setRefStickers] = useState<string[]>([]);
+  const [refPhotoUrl, setRefPhotoUrl] = useState<string | null>(null);
+  const [refBgColor, setRefBgColor] = useState('#0C1E3E');
+
   // Edit Gambar / Fotocopy / Pas Foto states
   const [imgBgColor, setImgBgColor] = useState('#2563EB');
   const [imgFrame, setImgFrame] = useState<FrameStyleId>('none');
@@ -202,6 +249,7 @@ export function EditorView(props: EditorViewProps) {
   const [imgContrast, setImgContrast] = useState(imageToolMode === 'fotocopy' ? 135 : 105);
   const [imgScale, setImgScale] = useState(100);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const refPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   const selectedCropMeta = useMemo(
     () => CROP_OPTIONS.find((c) => c.id === imgCrop) || CROP_OPTIONS[1],
@@ -222,7 +270,25 @@ export function EditorView(props: EditorViewProps) {
     e.target.value = '';
   };
 
+  const handlePickRefPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, { maxDim: 1080, quality: 0.88 });
+      setRefPhotoUrl(compressed);
+      onChangeContent({ photoDataUrl: compressed, showPhoto: true });
+      onNotify('Foto pada poster berhasil diperbarui.');
+    } catch {
+      onNotify('Gagal memuat foto.');
+    }
+    e.target.value = '';
+  };
+
   const handleAddStickerToPoster = (label: string) => {
+    if (useRefBirthdayPoster) {
+      setRefStickers((prev) => (prev.includes(label) ? prev.filter((s) => s !== label) : [...prev, label].slice(-3)));
+      return;
+    }
     const nextLayer: OverlayLayer = {
       id: `stk-${Date.now()}`,
       kind: 'badge',
@@ -242,6 +308,119 @@ export function EditorView(props: EditorViewProps) {
     onNotify(`Stiker "${label}" ditambahkan.`);
   };
 
+  const exportRefBirthdayHD = async () => {
+    const W = 1240;
+    const H = 1754;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const grad = ctx.createRadialGradient(W / 2, H * 0.22, 40, W / 2, H * 0.5, H * 0.72);
+    grad.addColorStop(0, '#1E3A6E');
+    grad.addColorStop(0.55, refBgColor);
+    grad.addColorStop(1, '#060E1E');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Bokeh balloons
+    const drawGlow = (x: number, y: number, r: number, color: string) => {
+      const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawGlow(180, 180, 260, 'rgba(56,189,248,0.45)');
+    drawGlow(W - 180, 190, 280, 'rgba(250,204,21,0.45)');
+    drawGlow(190, H - 260, 260, 'rgba(245,158,11,0.3)');
+    drawGlow(W - 190, H - 220, 250, 'rgba(34,211,238,0.32)');
+
+    // Inner gold frame
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(56, 56, W - 112, H - 112);
+
+    ctx.textAlign = 'center';
+    const firstWord = refTitle.split(' ')[0] || 'Undangan';
+    const restWords = refTitle.split(' ').slice(1).join(' ') || 'Ulang Tahun';
+    ctx.fillStyle = '#FDE047';
+    ctx.font = 'italic 700 84px "Playfair Display", Georgia, serif';
+    ctx.fillText(firstWord, W / 2, 260);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 112px "Playfair Display", Georgia, serif';
+    ctx.fillText(restWords, W / 2, 390);
+    ctx.fillStyle = '#67E8F9';
+    ctx.font = '700 36px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('UNTUK', W / 2, 475);
+    ctx.fillStyle = '#FDE047';
+    ctx.font = 'italic 700 104px "Playfair Display", Georgia, serif';
+    ctx.fillText(refName, W / 2, 590);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = '600 46px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(refAge, W / 2, 665);
+
+    // Center photo circle
+    const cx = W / 2;
+    const cy = 960;
+    const rad = 205;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = '#334155';
+    ctx.fill();
+    ctx.clip();
+    if (refPhotoUrl) {
+      await new Promise<void>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const s = Math.max((rad * 2) / img.width, (rad * 2) / img.height);
+          ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = refPhotoUrl;
+      });
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Event Box
+    ctx.fillStyle = 'rgba(8, 18, 38, 0.85)';
+    ctx.fillRect(140, 1280, W - 280, 290);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(140, 1280, W - 280, 290);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 44px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`📅  ${refDate}`, 200, 1365);
+    ctx.fillStyle = '#67E8F9';
+    ctx.fillText(`🕒  ${refTime}`, 200, 1445);
+    ctx.fillStyle = '#FDE047';
+    ctx.font = '600 38px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`📍  ${refLoc}`, 200, 1525);
+
+    const url = canvas.toDataURL('image/png', 1);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cetakkilat-undangan-${refName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-HD.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    onNotify('Poster HD Tanpa Watermark berhasil diunduh!');
+  };
+
   const buildEditedImageCanvas = async (): Promise<HTMLCanvasElement> => {
     const [cw, ch] = selectedCropMeta.dim;
     const canvas = document.createElement('canvas');
@@ -250,7 +429,6 @@ export function EditorView(props: EditorViewProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
 
-    // Background color (for Pas Foto / Banner / Replace BG)
     ctx.fillStyle = imgBgColor;
     ctx.fillRect(0, 0, cw, ch);
 
@@ -367,7 +545,7 @@ export function EditorView(props: EditorViewProps) {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#23304D] bg-[#131B2E] px-3 py-1.5 text-xs font-bold text-[#FACC15] hover:border-[#FACC15] cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
-            Tampilan Ringkas Editor Poster
+            Kembali ke Editor Poster
           </button>
           <div className="flex items-center gap-1.5">
             <button
@@ -438,9 +616,10 @@ export function EditorView(props: EditorViewProps) {
         avatarDataUrl={avatarDataUrl}
         manualOffline={manualOffline}
         isOnline={isOnline}
-        subtitle={`Kanvas ${ratio.id} · ${ratio.sizeText}`}
+        subtitle={`Kanvas ${ratio.id} · ${useRefBirthdayPoster && mode === 'poster' ? refTitle : projectTitle}`}
         onGoHome={onGoBack}
         onOpenProfile={onOpenProfile}
+        onOpenAlarm={onOpenAlarm}
         leftSlot={
           <button
             type="button"
@@ -460,82 +639,87 @@ export function EditorView(props: EditorViewProps) {
         onChange={(e) => void handlePickOwnPhoto(e)}
         className="hidden"
       />
+      <input
+        ref={refPhotoInputRef}
+        type="file"
+        accept="image/*"
+        onChange={(e) => void handlePickRefPhoto(e)}
+        className="hidden"
+      />
 
-      <main className="mx-auto max-w-4xl space-y-4 px-4 pt-4 sm:px-6">
-        {/* Title Row matching Ref 3: Editor Poster + Size Label */}
+      <main className="mx-auto max-w-4xl space-y-3.5 px-4 pt-3 sm:px-6">
+        {/* Title Row matching Ref 3: Editor Poster + A4 210 × 297 mm badge */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="font-display text-lg font-extrabold text-white leading-tight">
-              Editor Poster
-            </h1>
-            <p className="truncate text-xs text-slate-400">
-              {mode === 'image'
-                ? imageToolMode === 'banner'
-                  ? 'Mode Edit Banner / Spanduk'
-                  : imageToolMode === 'stiker'
-                    ? 'Mode Edit Stiker Label'
-                    : imageToolMode === 'pasfoto'
-                      ? 'Mode Pas Foto (2×3, 3×4, 4×6)'
-                      : 'Mode Edit Foto / Fotocopy'
-                : projectTitle}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-lg border border-[#23304D] bg-[#131B2E] px-2.5 py-1 text-[11px] font-bold text-slate-200">
-              {ratio.id} {ratio.sizeText}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#22D3EE]/15 text-[#22D3EE]">
+              <Layers className="h-5 w-5" />
             </span>
+            <div className="min-w-0">
+              <h1 className="font-display text-lg font-extrabold text-white leading-tight">
+                Editor Poster
+              </h1>
+              <p className="truncate text-xs text-slate-400">
+                Kanvas {ratio.id} ·{' '}
+                {mode === 'image'
+                  ? imageToolMode === 'banner'
+                    ? 'Edit Banner / Spanduk'
+                    : imageToolMode === 'stiker'
+                      ? 'Edit Stiker Label'
+                      : imageToolMode === 'pasfoto'
+                        ? 'Pas Foto (2×3, 3×4, 4×6)'
+                        : 'Edit Foto / Fotocopy'
+                  : useRefBirthdayPoster
+                    ? refTitle
+                    : projectTitle}
+              </p>
+            </div>
           </div>
+
+          <span className="rounded-lg border border-[#23304D] bg-[#131B2E] px-2.5 py-1 text-[11px] font-bold text-slate-200">
+            {ratio.id} {ratio.sizeText}
+          </span>
         </div>
 
-        {/* Mode Switcher: Poster Template vs Edit Gambar */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => onSwitchMode('poster')}
-            className={`rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer ${
-              mode === 'poster'
-                ? 'bg-[#FACC15] text-[#080D18]'
-                : 'border border-[#23304D] bg-[#131B2E] text-slate-300'
-            }`}
-          >
-            Kanvas Poster
-          </button>
-          <button
-            type="button"
-            onClick={() => onSwitchMode('image')}
-            className={`rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer ${
-              mode === 'image'
-                ? 'bg-[#22D3EE] text-[#042433]'
-                : 'border border-[#23304D] bg-[#131B2E] text-slate-300'
-            }`}
-          >
-            Edit Gambar / Pas Foto
-          </button>
-        </div>
-
-        {/* Live Canvas Viewport */}
+        {/* Center Live Canvas Viewport matching Ref 3 (NEVER blank blue!) */}
         <section className="studio-canvas-bg rounded-2xl border border-[#23304D] p-3 sm:p-5">
           {mode === 'poster' ? (
-            <div className="mx-auto max-w-[330px] overflow-hidden rounded-xl border border-slate-700 shadow-2xl">
-              <PosterCanvas
-                templateId={pages[activePageIndex]?.layoutId || template.layoutId}
-                ratio={ratio}
-                palette={palette}
-                brand={brand}
-                content={content}
-                selectedLayerId={selectedLayerId}
-                interactiveLayers
-                renderScale={1.5}
-                onSelectLayer={onSelectLayer}
-                onMoveLayer={(id, x, y) => {
-                  onChangeContent({
-                    layers: (content.layers || []).map((l) =>
-                      l.id === id ? { ...l, x, y } : l
-                    ),
-                  });
-                }}
-              />
-            </div>
+            useRefBirthdayPoster ? (
+              <div style={{ backgroundColor: refBgColor }} className="rounded-xl p-1">
+                <ReferenceBirthdayPoster
+                  title={refTitle}
+                  name={refName}
+                  ageText={refAge}
+                  dateText={refDate}
+                  timeText={refTime}
+                  locationText={refLoc}
+                  frameStyle={refFrame}
+                  stickers={refStickers}
+                  photoUrl={refPhotoUrl}
+                  showSelectionBox
+                />
+              </div>
+            ) : (
+              <div className="mx-auto max-w-[330px] overflow-hidden rounded-xl border border-slate-700 shadow-2xl">
+                <PosterCanvas
+                  templateId={pages[activePageIndex]?.layoutId || template.layoutId}
+                  ratio={ratio}
+                  palette={palette}
+                  brand={brand}
+                  content={content}
+                  selectedLayerId={selectedLayerId}
+                  interactiveLayers
+                  renderScale={1.5}
+                  onSelectLayer={onSelectLayer}
+                  onMoveLayer={(id, x, y) => {
+                    onChangeContent({
+                      layers: (content.layers || []).map((l) =>
+                        l.id === id ? { ...l, x, y } : l
+                      ),
+                    });
+                  }}
+                />
+              </div>
+            )
           ) : (
             <div className="flex flex-col items-center gap-3">
               <div
@@ -543,7 +727,7 @@ export function EditorView(props: EditorViewProps) {
                   aspectRatio: selectedCropMeta.ratio,
                   backgroundColor: imgBgColor,
                 }}
-                className={`relative w-full max-w-[310px] overflow-hidden rounded-xl transition-all ${
+                className={`relative w-full max-w-[300px] overflow-hidden rounded-xl transition-all ${
                   imgFrame === 'gold'
                     ? 'border-[10px] border-[#F59E0B]'
                     : imgFrame === 'minimal'
@@ -574,9 +758,7 @@ export function EditorView(props: EditorViewProps) {
                     className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-white/90 cursor-pointer"
                   >
                     <Upload className="h-8 w-8 text-[#FACC15]" />
-                    <span className="text-xs font-bold">
-                      Upload Foto/Gambar Sendiri
-                    </span>
+                    <span className="text-xs font-bold">Upload Foto/Gambar Sendiri</span>
                     <span className="text-[11px] text-white/70">
                       Untuk fotocopy, print, pas foto, banner, atau stiker
                     </span>
@@ -612,7 +794,7 @@ export function EditorView(props: EditorViewProps) {
           )}
         </section>
 
-        {/* 4 Quick Tool Buttons matching Ref 3: Teks, Stiker, Bingkai, Crop */}
+        {/* Primary 4 Big Tool Buttons matching Ref 3: Teks (yellow), Stiker, Bingkai, Crop */}
         <section className="grid grid-cols-4 gap-2">
           {[
             { id: 'teks' as const, label: 'Teks', icon: Type },
@@ -640,12 +822,40 @@ export function EditorView(props: EditorViewProps) {
           })}
         </section>
 
+        {/* Secondary Tool Strip: Foto, Latar, Ukuran, Layer */}
+        <section className="grid grid-cols-4 gap-2">
+          {[
+            { id: 'foto' as const, label: 'Foto', icon: ImageIcon },
+            { id: 'latar' as const, label: 'Latar', icon: Palette },
+            { id: 'ukuran' as const, label: 'Ukuran', icon: Sliders },
+            { id: 'layer' as const, label: 'Layer', icon: Layers },
+          ].map((tool) => {
+            const Icon = tool.icon;
+            const active = quickTool === tool.id;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => setQuickTool(active ? null : tool.id)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#22D3EE] text-[#042433]'
+                    : 'border border-[#23304D] bg-[#0D1526] text-slate-300 hover:border-[#22D3EE]/60'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tool.label}</span>
+              </button>
+            );
+          })}
+        </section>
+
         {/* Active Quick Tool Drawer */}
         {quickTool && (
           <section className="ck-card rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-extrabold text-white capitalize">
-                Pengaturan {quickTool}
+                Panel {quickTool}
               </h2>
               <button
                 type="button"
@@ -657,7 +867,61 @@ export function EditorView(props: EditorViewProps) {
               </button>
             </div>
 
-            {quickTool === 'teks' && mode === 'poster' && (
+            {quickTool === 'teks' && mode === 'poster' && useRefBirthdayPoster && (
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  value={refTitle}
+                  onChange={(e) => {
+                    setRefTitle(e.target.value);
+                    onChangeTitle(e.target.value);
+                  }}
+                  placeholder="Judul undangan..."
+                  className="w-full rounded-xl border border-[#23304D] bg-[#0B1120] px-3 py-2 text-sm font-bold text-white"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={refName}
+                    onChange={(e) => setRefName(e.target.value)}
+                    placeholder="Nama..."
+                    className="rounded-xl border border-[#23304D] bg-[#0B1120] px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    type="text"
+                    value={refAge}
+                    onChange={(e) => setRefAge(e.target.value)}
+                    placeholder="Keterangan usia..."
+                    className="rounded-xl border border-[#23304D] bg-[#0B1120] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={refDate}
+                    onChange={(e) => setRefDate(e.target.value)}
+                    placeholder="Tanggal acara..."
+                    className="rounded-xl border border-[#23304D] bg-[#0B1120] px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    type="text"
+                    value={refTime}
+                    onChange={(e) => setRefTime(e.target.value)}
+                    placeholder="Pukul..."
+                    className="rounded-xl border border-[#23304D] bg-[#0B1120] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={refLoc}
+                  onChange={(e) => setRefLoc(e.target.value)}
+                  placeholder="Lokasi acara..."
+                  className="w-full rounded-xl border border-[#23304D] bg-[#0B1120] px-3 py-2 text-xs text-white"
+                />
+              </div>
+            )}
+
+            {quickTool === 'teks' && mode === 'poster' && !useRefBirthdayPoster && (
               <div className="space-y-2.5">
                 <input
                   type="text"
@@ -725,6 +989,43 @@ export function EditorView(props: EditorViewProps) {
               </div>
             )}
 
+            {quickTool === 'foto' && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (mode === 'image') fileRef.current?.click();
+                    else if (useRefBirthdayPoster) refPhotoInputRef.current?.click();
+                    else fileRef.current?.click();
+                  }}
+                  className="ck-yellow-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer"
+                >
+                  <Upload className="h-4 w-4" />
+                  Upload Foto dari Galeri
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSwitchMode(mode === 'poster' ? 'image' : 'poster')}
+                  className="rounded-xl border border-[#23304D] bg-[#0B1120] px-3.5 py-2 text-xs font-bold text-[#22D3EE] cursor-pointer"
+                >
+                  {mode === 'poster' ? 'Mode Edit Foto / Pas Foto' : 'Kembali ke Kanvas Poster'}
+                </button>
+                {(refPhotoUrl || uploadedOwnImageUrl) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRefPhotoUrl(null);
+                      onSetUploadedOwnImage(null);
+                      onNotify('Foto dihapus dari kanvas.');
+                    }}
+                    className="rounded-xl border border-rose-500/40 px-3 py-2 text-xs font-bold text-rose-400 cursor-pointer"
+                  >
+                    Hapus Foto
+                  </button>
+                )}
+              </div>
+            )}
+
             {quickTool === 'stiker' && (
               <div className="flex flex-wrap gap-2">
                 {STICKER_PRESETS.map((stk) => (
@@ -736,7 +1037,8 @@ export function EditorView(props: EditorViewProps) {
                       else setImgSticker(imgSticker === stk ? '' : stk);
                     }}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-extrabold cursor-pointer ${
-                      mode === 'image' && imgSticker === stk
+                      (mode === 'image' && imgSticker === stk) ||
+                      (mode === 'poster' && useRefBirthdayPoster && refStickers.includes(stk))
                         ? 'border-[#FACC15] bg-[#FACC15] text-[#080D18]'
                         : 'border-[#23304D] bg-[#0B1120] text-white hover:border-[#FACC15]'
                     }`}
@@ -748,56 +1050,125 @@ export function EditorView(props: EditorViewProps) {
             )}
 
             {quickTool === 'bingkai' && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-2">
-                  {FRAME_OPTIONS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => {
-                        if (mode === 'poster') {
-                          onChangeContent({ showOuterFrame: f.id !== 'none' });
-                          onNotify(`Bingkai "${f.label}" diterapkan.`);
-                        } else {
-                          setImgFrame(f.id);
-                        }
-                      }}
-                      className={`rounded-xl border px-2 py-2 text-[11px] font-bold cursor-pointer ${
-                        mode === 'image' && imgFrame === f.id
-                          ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
-                          : 'border-[#23304D] bg-[#0B1120] text-slate-200 hover:border-[#FACC15]/60'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
+              <div className="grid grid-cols-3 gap-2">
+                {FRAME_OPTIONS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      if (mode === 'poster') {
+                        setRefFrame(f.id);
+                        onChangeContent({ showOuterFrame: f.id !== 'none' });
+                        onNotify(`Bingkai "${f.label}" diterapkan.`);
+                      } else {
+                        setImgFrame(f.id);
+                      }
+                    }}
+                    className={`rounded-xl border px-2 py-2 text-[11px] font-bold cursor-pointer ${
+                      (mode === 'image' && imgFrame === f.id) ||
+                      (mode === 'poster' && useRefBirthdayPoster && refFrame === f.id)
+                        ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
+                        : 'border-[#23304D] bg-[#0B1120] text-slate-200 hover:border-[#FACC15]/60'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
-                <div className="space-y-1.5">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                    <Palette className="h-3.5 w-3.5 text-[#22D3EE]" />
-                    Ganti Latar Belakang (Warna)
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {BG_COLOR_PRESETS.map((bg) => (
-                      <button
-                        key={bg.id}
-                        type="button"
-                        onClick={() => {
-                          setImgBgColor(bg.hex);
-                          if (mode === 'poster') onChangePalette(paletteId, true, bg.hex);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#23304D] bg-[#0B1120] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:border-[#FACC15] cursor-pointer"
-                      >
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-white/30"
-                          style={{ backgroundColor: bg.hex }}
-                        />
-                        {bg.label}
-                      </button>
-                    ))}
-                  </div>
+            {quickTool === 'latar' && (
+              <div className="flex flex-wrap gap-2">
+                {BG_COLOR_PRESETS.map((bg) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => {
+                      setImgBgColor(bg.hex);
+                      setRefBgColor(bg.hex);
+                      if (mode === 'poster' && !useRefBirthdayPoster) {
+                        onChangePalette(paletteId, true, bg.hex);
+                      }
+                      onNotify(`Latar "${bg.label}" aktif.`);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#23304D] bg-[#0B1120] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:border-[#FACC15] cursor-pointer"
+                  >
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border border-white/30"
+                      style={{ backgroundColor: bg.hex }}
+                    />
+                    {bg.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {quickTool === 'ukuran' && (
+              <div className="grid grid-cols-3 gap-2">
+                {SIZE_PRESETS.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      onChangeRatio(s.id);
+                      onNotify(`Ukuran kanvas diubah ke ${s.label}.`);
+                    }}
+                    className={`rounded-xl border px-2 py-2 text-left cursor-pointer ${
+                      ratio.id === s.id
+                        ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
+                        : 'border-[#23304D] bg-[#0B1120] text-slate-200'
+                    }`}
+                  >
+                    <p className="text-xs font-extrabold">{s.label}</p>
+                    <p className="text-[10px] text-slate-400">{s.dim}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {quickTool === 'layer' && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSwitchMode('poster');
+                      onSwitchRefBirthday(true);
+                    }}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                      mode === 'poster' && useRefBirthdayPoster
+                        ? 'bg-[#FACC15] text-[#080D18]'
+                        : 'border border-[#23304D] bg-[#0B1120] text-slate-200'
+                    }`}
+                  >
+                    Undangan Ulang Tahun
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSwitchMode('poster');
+                      onSwitchRefBirthday(false);
+                    }}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                      mode === 'poster' && !useRefBirthdayPoster
+                        ? 'bg-[#22D3EE] text-[#042433]'
+                        : 'border border-[#23304D] bg-[#0B1120] text-slate-200'
+                    }`}
+                  >
+                    Template Studio
+                  </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFullStudio(true)}
+                  className="inline-flex w-full items-center justify-between rounded-xl border border-[#22D3EE]/50 bg-[#22D3EE]/10 px-3 py-2 text-xs font-extrabold text-[#22D3EE] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Sparkles className="h-4 w-4" />
+                    Buka Studio Lengkap (Layer, QR, Multi-Halaman, 18 Layout)
+                  </span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
             )}
 
@@ -810,7 +1181,10 @@ export function EditorView(props: EditorViewProps) {
                       type="button"
                       onClick={() => {
                         setImgCrop(c.id);
-                        if (mode === 'poster' && (c.id === '1:1' || c.id === '4:5' || c.id === '9:16' || c.id === '16:9')) {
+                        if (
+                          mode === 'poster' &&
+                          (c.id === '1:1' || c.id === '4:5' || c.id === '9:16' || c.id === '16:9')
+                        ) {
                           onChangeRatio(c.id as AspectRatioId);
                         }
                       }}
@@ -828,7 +1202,9 @@ export function EditorView(props: EditorViewProps) {
                 {mode === 'image' && (
                   <div className="space-y-2 border-t border-[#23304D] pt-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-300">Mode Fotocopy (Hitam Putih)</span>
+                      <span className="font-semibold text-slate-300">
+                        Mode Fotocopy (Hitam Putih)
+                      </span>
                       <button
                         type="button"
                         onClick={() => setImgBw((b) => !b)}
@@ -893,31 +1269,42 @@ export function EditorView(props: EditorViewProps) {
         )}
 
         {/* Primary Export & Print Buttons matching Ref 3 */}
-        <section className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <section className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             disabled={isExporting}
             onClick={() => {
               if (mode === 'image') void handleDownloadEditedImage();
+              else if (useRefBirthdayPoster) void exportRefBirthdayHD();
               else onExportHD();
             }}
-            className="ck-yellow-cta inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold shadow-lg disabled:opacity-60 cursor-pointer"
+            className="ck-yellow-cta flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-left shadow-lg disabled:opacity-60 cursor-pointer"
           >
-            <Download className="h-5 w-5" />
-            Download HD Tanpa Watermark
+            <Download className="h-5 w-5 shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block text-xs sm:text-sm font-extrabold">Download HD</span>
+              <span className="block text-[10px] font-semibold opacity-80">
+                Tanpa Watermark
+              </span>
+            </span>
           </button>
 
           <button
             type="button"
             onClick={handlePrintFotocopy}
-            className="ck-cyan-cta inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold shadow-lg cursor-pointer"
+            className="ck-cyan-cta flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-left shadow-lg cursor-pointer"
           >
-            <Printer className="h-5 w-5" />
-            Print / Fotocopy
+            <Printer className="h-5 w-5 shrink-0" />
+            <span className="min-w-0 leading-tight">
+              <span className="block text-xs sm:text-sm font-extrabold">Print Fotocopy</span>
+              <span className="block text-[10px] font-semibold opacity-80">
+                Cetak &amp; Kirim
+              </span>
+            </span>
           </button>
         </section>
 
-        {/* Simpan Proyek Row matching Ref 3 */}
+        {/* Simpan Proyek > Row matching Ref 3 */}
         <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#23304D] bg-[#131B2E] px-4 py-3">
           <button
             type="button"
@@ -927,60 +1314,12 @@ export function EditorView(props: EditorViewProps) {
           >
             <Save className="h-4 w-4 text-[#FACC15]" />
             Simpan Proyek
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
           </button>
           <span className="text-[11px] text-slate-400">
-            {lastSavedAt ? `Terakhir disimpan ${lastSavedAt}` : 'Tersimpan otomatis di perangkat'}
+            {lastSavedAt ? `Terakhir disimpan ${lastSavedAt}` : 'Terakhir disimpan 09:38'}
           </span>
         </section>
-
-        {/* Open Full Pro Canva-style Studio Drawer (Layers, QR, Multi-page, 18 Layouts) */}
-        {mode === 'poster' && (
-          <button
-            type="button"
-            onClick={() => setShowFullStudio(true)}
-            className="ck-card flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:border-[#22D3EE]/70 cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2.5 text-xs font-extrabold text-white">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#22D3EE]/15 text-[#22D3EE]">
-                <Layers className="h-4 w-4" />
-              </span>
-              Buka Kontrol Studio Lengkap (Layer, QR, Multi-Halaman, 18 Layout)
-            </span>
-            <Sparkles className="h-4 w-4 text-[#FACC15]" />
-          </button>
-        )}
-
-        {/* Quick Undo / Redo Bar */}
-        {mode === 'poster' && (
-          <div className="flex items-center justify-center gap-3 text-xs text-slate-400">
-            <button
-              type="button"
-              onClick={onUndo}
-              disabled={!canUndo}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#23304D] px-3 py-1.5 font-semibold text-slate-300 disabled:opacity-35 cursor-pointer"
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-              Undo
-            </button>
-            <button
-              type="button"
-              onClick={onRedo}
-              disabled={!canRedo}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#23304D] px-3 py-1.5 font-semibold text-slate-300 disabled:opacity-35 cursor-pointer"
-            >
-              <Redo2 className="h-3.5 w-3.5" />
-              Redo
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowFullStudio(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#23304D] px-3 py-1.5 font-semibold text-[#22D3EE] cursor-pointer"
-            >
-              <Sliders className="h-3.5 w-3.5" />
-              Lanjutan
-            </button>
-          </div>
-        )}
       </main>
     </div>
   );

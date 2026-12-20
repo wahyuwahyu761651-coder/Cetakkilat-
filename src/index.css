@@ -197,3 +197,44 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Accessibility: Font size scaling (Kecil / Sedang / Besar) */
+.ck-root[data-font="small"] {
+  font-size: 14px;
+}
+.ck-root[data-font="medium"] {
+  font-size: 16px;
+}
+.ck-root[data-font="large"] {
+  font-size: 18px;
+}
+
+/* Accessibility: Friendly Light Theme override */
+.ck-root[data-theme="light"] {
+  background: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+.ck-root[data-theme="light"] .ck-card,
+.ck-root[data-theme="light"] .ck-panel {
+  background: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+.ck-root[data-theme="light"] .ck-card .text-white,
+.ck-root[data-theme="light"] .ck-card .text-slate-100,
+.ck-root[data-theme="light"] .ck-card .text-slate-200 {
+  color: #0F172A !important;
+}
+.ck-root[data-theme="light"] .ck-card .text-slate-400,
+.ck-root[data-theme="light"] .ck-card .text-slate-300 {
+  color: #475569 !important;
+}
+
+/* HP Kentang Battery Saver: disable heavy animations when animationsOff is enabled */
+.ck-root[data-anim="off"] *,
+.ck-root[data-anim="off"] *::before,
+.ck-root[data-anim="off"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+

@@ -13,6 +13,7 @@ import {
   Play,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Trash2,
   Upload,
   WifiOff,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { LyricLine, MusicTrack } from '../types';
 import { maskApiKey } from '../utils/appSettingsStorage';
+import { REFERENCE_FEATURED_TRACKS } from '../utils/profileStorage';
 import { fetchTrackLyrics, searchYoutubeSongs } from '../utils/youtubeService';
 import { AppHeaderBar } from './AppHeaderBar';
 
@@ -109,16 +111,13 @@ export function MusikView({
     if (res.error) setYtError(res.error);
   };
 
-  // Debounced auto-search when user types
   useEffect(() => {
     const clean = query.trim();
     if (!clean) {
       setYtError(null);
       return;
     }
-    const timer = window.setTimeout(() => {
-      void runYoutubeSearch(clean);
-    }, 520);
+    const timer = window.setTimeout(() => void runYoutubeSearch(clean), 500);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, manualOffline, isOnline, hasApiKey]);
@@ -161,6 +160,7 @@ export function MusikView({
   const favoriteTracks = [
     ...historyTracks,
     ...ytResults,
+    ...REFERENCE_FEATURED_TRACKS,
     ...customTracks,
     ...builtinTracks,
   ].filter(
@@ -176,9 +176,9 @@ export function MusikView({
     return (
       <div
         key={`${keyPrefix}-${track.id}`}
-        className={`relative flex items-center gap-3 rounded-xl border p-2.5 transition-colors ${
+        className={`relative flex items-center gap-3 rounded-xl border p-2 transition-colors ${
           active
-            ? 'border-[#FACC15]/70 bg-[#182238]'
+            ? 'border-[#FACC15]/75 bg-[#182238]'
             : 'border-[#23304D] bg-[#131B2E] hover:border-slate-600'
         }`}
       >
@@ -200,14 +200,14 @@ export function MusikView({
               <Music2 className="h-5 w-5" />
             </div>
           )}
-          <span className="absolute inset-0 flex items-center justify-center bg-black/35">
+          <span className="absolute inset-0 flex items-center justify-center bg-black/30">
             {active && isPlaying ? (
               <Pause className="h-4 w-4 fill-white text-white" />
             ) : (
               <Play className="h-4 w-4 fill-white text-white ml-0.5" />
             )}
           </span>
-          <span className="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 text-[9px] font-bold text-white tabular-nums">
+          <span className="absolute bottom-0.5 right-0.5 rounded bg-black/85 px-1 text-[9px] font-bold text-white tabular-nums">
             {fmtDur(track.durationSec)}
           </span>
         </button>
@@ -220,19 +220,7 @@ export function MusikView({
           <p className={`truncate text-xs font-extrabold ${active ? 'text-[#FACC15]' : 'text-white'}`}>
             {track.title}
           </p>
-          <div className="mt-1 flex items-center gap-1.5 min-w-0">
-            {track.channelAvatarUrl && (
-              <img
-                src={track.channelAvatarUrl}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="h-4 w-4 shrink-0 rounded-full object-cover"
-              />
-            )}
-            <p className="truncate text-[11px] text-slate-400">
-              {track.artist}
-            </p>
-          </div>
+          <p className="mt-0.5 truncate text-[11px] text-slate-400">{track.artist}</p>
         </button>
 
         <div className="flex items-center gap-0.5 shrink-0">
@@ -323,8 +311,8 @@ export function MusikView({
         className="hidden"
       />
 
-      <main className="mx-auto max-w-6xl space-y-4 px-4 pt-4 sm:px-6">
-        {/* Search Box */}
+      <main className="mx-auto max-w-6xl space-y-3.5 px-4 pt-3.5 sm:px-6">
+        {/* Search Box matching Ref 2 */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -338,26 +326,27 @@ export function MusikView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari lagu apa saja"
+              placeholder="Cari lagu apa saja..."
               className="w-full rounded-xl border border-[#23304D] bg-[#131B2E] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-400 focus:border-[#FACC15]"
             />
           </div>
           <button
             type="submit"
-            className="ck-yellow-cta rounded-xl px-4 py-2.5 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+            aria-label="Filter & cari lagu"
+            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#FACC15] text-[#080D18] hover:bg-[#FDE047] cursor-pointer"
           >
-            Cari
+            <SlidersHorizontal className="h-4.5 w-4.5" />
           </button>
         </form>
 
-        {/* Pengaturan API Key YouTube Card */}
+        {/* Pengaturan API Key YouTube Card (Ref 2 Exact) */}
         <button
           type="button"
           onClick={onOpenApiKeyModal}
-          className="ck-card flex w-full items-center justify-between gap-3 rounded-2xl p-3.5 text-left transition-colors hover:border-[#FACC15]/70 cursor-pointer"
+          className="ck-card flex w-full items-center justify-between gap-3 rounded-2xl p-3.5 text-left hover:border-[#FACC15]/70 cursor-pointer"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FACC15]/15 text-[#FACC15] border border-[#FACC15]/30">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FACC15]/15 text-[#FACC15] border border-[#FACC15]/35">
               <KeyRound className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -365,70 +354,68 @@ export function MusikView({
                 Pengaturan API Key YouTube
               </p>
               {hasApiKey ? (
-                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mt-0.5">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 mt-0.5">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>API Key sudah tersimpan permanen</span>
+                  API Key sudah tersimpan permanen
                 </p>
               ) : (
-                <p className="text-xs text-amber-300 mt-0.5">
+                <p className="text-[11px] text-amber-300 mt-0.5">
                   Masukkan API Key YouTube dulu di Pengaturan API Key
                 </p>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {hasApiKey && (
-              <span className="hidden sm:inline font-mono text-[11px] text-slate-400">
-                {maskApiKey(savedApiKeyPreview)}
-              </span>
-            )}
+            <span className="text-[11px] font-bold text-[#22D3EE]">
+              {hasApiKey ? `Aktif · ${maskApiKey(savedApiKeyPreview)}` : 'Atur'}
+            </span>
             <ChevronRight className="h-4 w-4 text-slate-400" />
           </div>
         </button>
 
-        {/* Tambah Lagu MP3 / WAV */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {/* Tambah Lagu MP3 · WAV & Import Cepat (Ref 2 Exact) */}
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => audioInputRef.current?.click()}
-            className="ck-card flex items-center gap-3 rounded-2xl p-3.5 text-left hover:border-[#FACC15]/70 cursor-pointer"
+            className="ck-card flex items-center gap-2.5 rounded-2xl p-3 text-left hover:border-[#FACC15]/70 cursor-pointer"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FACC15]/15 text-[#FACC15]">
-              <Music2 className="h-5 w-5" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FACC15]/15 text-[#FACC15]">
+              <Music2 className="h-4.5 w-4.5" />
             </span>
-            <div>
-              <p className="text-xs font-extrabold text-white">Tambah Lagu MP3 / WAV</p>
-              <p className="text-[11px] text-slate-400">Simpan lokal &amp; putar offline</p>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-extrabold text-white">Tambah Lagu</p>
+              <p className="text-[10px] text-slate-400">MP3 · WAV</p>
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => audioInputRef.current?.click()}
-            className="ck-card flex items-center justify-between gap-3 rounded-2xl p-3.5 text-left hover:border-[#22D3EE]/70 cursor-pointer"
+            className="ck-card flex items-center justify-between gap-2 rounded-2xl p-3 text-left hover:border-[#22D3EE]/70 cursor-pointer"
           >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#22D3EE]/15 text-[#22D3EE]">
-                <Upload className="h-5 w-5" />
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#22D3EE]/15 text-[#22D3EE]">
+                <Upload className="h-4.5 w-4.5" />
               </span>
-              <div>
-                <p className="text-xs font-extrabold text-white">Import Cepat</p>
-                <p className="text-[11px] text-slate-400">Pilih file audio dari perangkat</p>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold text-white">Import Cepat</p>
+                <p className="truncate text-[10px] text-slate-400">Dari perangkat</p>
               </div>
             </div>
-            <ChevronRight className="h-4 w-4 text-slate-400" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
         </div>
 
-        {/* Segmented Tabs: Riwayat / Favorit / Hasil YouTube */}
+        {/* Segmented Tabs: Riwayat (kuning) / Favorit / Hasil YouTube */}
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('riwayat')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold cursor-pointer ${
               activeTab === 'riwayat'
                 ? 'bg-[#FACC15] text-[#080D18]'
-                : 'border border-[#23304D] bg-[#131B2E] text-slate-300 hover:text-white'
+                : 'border border-[#23304D] bg-[#131B2E] text-slate-300'
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -437,10 +424,10 @@ export function MusikView({
           <button
             type="button"
             onClick={() => setActiveTab('favorit')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold cursor-pointer ${
               activeTab === 'favorit'
                 ? 'bg-[#FACC15] text-[#080D18]'
-                : 'border border-[#23304D] bg-[#131B2E] text-slate-300 hover:text-white'
+                : 'border border-[#23304D] bg-[#131B2E] text-slate-300'
             }`}
           >
             <Heart className="h-3.5 w-3.5" />
@@ -449,10 +436,10 @@ export function MusikView({
           <button
             type="button"
             onClick={() => setActiveTab('youtube')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold cursor-pointer ${
               activeTab === 'youtube'
                 ? 'bg-[#FACC15] text-[#080D18]'
-                : 'border border-[#23304D] bg-[#131B2E] text-slate-300 hover:text-white'
+                : 'border border-[#23304D] bg-[#131B2E] text-slate-300'
             }`}
           >
             <Youtube className="h-3.5 w-3.5 text-rose-500" />
@@ -460,106 +447,104 @@ export function MusikView({
           </button>
         </div>
 
-        {/* Active Tab Content */}
-        {activeTab === 'riwayat' && (
-          <section className="space-y-2.5">
-            <h2 className="font-display text-sm font-extrabold text-white">Riwayat</h2>
-            {historyTracks.length === 0 ? (
-              <div className="ck-card rounded-2xl p-6 text-center text-xs font-medium text-slate-400">
-                Belum ada riwayat, cari lagu lewat tombol search.
-              </div>
+        {/* Hasil Pencarian YouTube section — shows reference tracks matching Ref 2 when idle! */}
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-sm font-extrabold text-white">
+              {activeTab === 'favorit'
+                ? 'Lagu Favorit'
+                : activeTab === 'riwayat' && historyTracks.length > 0
+                  ? 'Riwayat Putar'
+                  : 'Hasil Pencarian YouTube'}
+            </h2>
+            {query.trim() ? (
+              <button
+                type="button"
+                onClick={() => void runYoutubeSearch(query)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#22D3EE] cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Coba Lagi
+              </button>
             ) : (
-              <div className="space-y-2">
-                {historyTracks.map((t) => renderTrackRow(t, false, 'his'))}
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('youtube')}
+                className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 cursor-pointer"
+              >
+                Lihat Semua
+              </button>
             )}
-          </section>
-        )}
+          </div>
 
-        {activeTab === 'favorit' && (
-          <section className="space-y-2.5">
-            <h2 className="font-display text-sm font-extrabold text-white">Favorit</h2>
-            {favoriteTracks.length === 0 ? (
-              <div className="ck-card rounded-2xl p-6 text-center text-xs font-medium text-slate-400">
+          {activeTab === 'riwayat' && historyTracks.length > 0 && (
+            <div className="space-y-2">
+              {historyTracks.map((t) => renderTrackRow(t, false, 'his'))}
+            </div>
+          )}
+
+          {activeTab === 'favorit' && (
+            favoriteTracks.length === 0 ? (
+              <div className="ck-card rounded-2xl p-5 text-center text-xs text-slate-400">
                 Belum ada lagu favorit. Ketuk titik tiga lalu pilih Tambah ke Favorit.
               </div>
             ) : (
               <div className="space-y-2">
                 {favoriteTracks.map((t) => renderTrackRow(t, false, 'fav'))}
               </div>
-            )}
-          </section>
-        )}
+            )
+          )}
 
-        {activeTab === 'youtube' && (
-          <section className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-extrabold text-white">
-                Hasil Pencarian YouTube
-              </h2>
-              {query.trim() && (
-                <button
-                  type="button"
-                  onClick={() => void runYoutubeSearch(query)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#22D3EE] hover:underline cursor-pointer"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Coba Lagi
-                </button>
-              )}
-            </div>
-
-            {ytLoading && (
-              <div className="ck-card flex items-center justify-center gap-2 rounded-2xl p-6 text-xs font-semibold text-slate-300">
-                <Loader2 className="h-4 w-4 animate-spin text-[#FACC15]" />
-                Mencari lagu di YouTube...
-              </div>
-            )}
-
-            {!ytLoading && ytError && (
-              <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2.5">
-                <div className="flex items-start gap-2.5 text-xs font-semibold text-amber-200">
-                  <WifiOff className="h-4 w-4 shrink-0 mt-0.5" />
-                  <span>{ytError}</span>
+          {(activeTab === 'youtube' || (activeTab === 'riwayat' && historyTracks.length === 0)) && (
+            <>
+              {ytLoading && (
+                <div className="ck-card flex items-center justify-center gap-2 rounded-2xl p-5 text-xs text-slate-300">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#FACC15]" />
+                  Mencari lagu di YouTube...
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {!hasApiKey && !manualOffline && (
+              )}
+
+              {!ytLoading && ytError && (
+                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2">
+                  <div className="flex items-start gap-2 text-xs font-semibold text-amber-200">
+                    <WifiOff className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{ytError}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    {!hasApiKey && !manualOffline && (
+                      <button
+                        type="button"
+                        onClick={onOpenApiKeyModal}
+                        className="ck-yellow-cta rounded-lg px-3 py-1.5 text-xs font-extrabold cursor-pointer"
+                      >
+                        Pengaturan API Key
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={onOpenApiKeyModal}
-                      className="ck-yellow-cta rounded-lg px-3 py-1.5 text-xs font-extrabold cursor-pointer"
+                      onClick={() => void runYoutubeSearch(query)}
+                      className="rounded-lg border border-amber-400/50 px-3 py-1.5 text-xs font-bold text-amber-200 cursor-pointer"
                     >
-                      Buka Pengaturan API Key
+                      Coba Lagi
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void runYoutubeSearch(query)}
-                    className="rounded-lg border border-amber-400/50 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20 cursor-pointer"
-                  >
-                    Coba Lagi
-                  </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {!ytLoading && !ytError && ytResults.length === 0 && (
-              <div className="ck-card rounded-2xl p-6 text-center text-xs text-slate-400">
-                Ketik judul lagu atau nama penyanyi di kotak &ldquo;Cari lagu apa saja&rdquo;.
-              </div>
-            )}
+              {!ytLoading && !ytError && (
+                <div className="space-y-2">
+                  {(ytResults.length > 0 ? ytResults : REFERENCE_FEATURED_TRACKS).map((t) =>
+                    renderTrackRow(t, false, ytResults.length > 0 ? 'yt' : 'ref')
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </section>
 
-            {!ytLoading && ytResults.length > 0 && (
-              <div className="space-y-2">
-                {ytResults.map((t) => renderTrackRow(t, false, 'yt'))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Lagu Unggahan MP3/WAV */}
+        {/* Uploaded MP3 / WAV */}
         {customTracks.length > 0 && (
-          <section className="space-y-2.5 pt-2">
+          <section className="space-y-2">
             <h2 className="font-display text-sm font-extrabold text-white">
               Lagu Saya (MP3 / WAV)
             </h2>
@@ -569,14 +554,11 @@ export function MusikView({
           </section>
         )}
 
-        {/* 6 Lagu Bawaan Offline */}
-        <section className="space-y-2.5 pt-2">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-sm font-extrabold text-white">
-              6 Lagu Bawaan (Bisa Offline)
-            </h2>
-            <span className="text-[11px] font-medium text-slate-400">Tetap jalan di latar belakang</span>
-          </div>
+        {/* 6 Lagu Bawaan Bisa Offline */}
+        <section className="space-y-2">
+          <h2 className="font-display text-sm font-extrabold text-white">
+            6 Lagu Bawaan (Bisa Offline)
+          </h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {builtinTracks.map((t) => renderTrackRow(t, false, 'blt'))}
           </div>
@@ -588,8 +570,7 @@ export function MusikView({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Lirik lagu"
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 sm:items-center sm:p-4 backdrop-blur-sm"
         >
           <div className="ck-card flex max-h-[82vh] w-full max-w-md flex-col rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-[#23304D] pb-3">
@@ -614,18 +595,16 @@ export function MusikView({
 
             <div className="mt-4 flex-1 overflow-y-auto thin-scroll space-y-2.5 pr-1">
               {lyricsLoading && (
-                <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-300">
+                <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-300">
                   <Loader2 className="h-4 w-4 animate-spin text-[#FACC15]" />
                   Memuat lirik...
                 </div>
               )}
-
               {!lyricsLoading && lyricsError && (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
                   {lyricsError}
                 </div>
               )}
-
               {!lyricsLoading &&
                 lyricsLines.length > 0 &&
                 lyricsLines.map((line, i) => {
@@ -637,7 +616,7 @@ export function MusikView({
                   return (
                     <p
                       key={`${line.timeSec}-${i}`}
-                      className={`text-sm leading-relaxed transition-colors ${
+                      className={`text-sm leading-relaxed ${
                         active ? 'font-extrabold text-[#FACC15]' : 'font-medium text-slate-300'
                       }`}
                     >
@@ -645,7 +624,6 @@ export function MusikView({
                     </p>
                   );
                 })}
-
               {!lyricsLoading && lyricsLines.length === 0 && lyricsPlain && (
                 <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200">
                   {lyricsPlain}

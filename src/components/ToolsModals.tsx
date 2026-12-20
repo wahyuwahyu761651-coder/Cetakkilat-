@@ -21,7 +21,9 @@ import {
   QuoteThemeId,
   SavingsGoal,
   ToolModalId,
+  VideoTemplateHandoff,
 } from '../types';
+import { TikTokQuotesStudio } from './TikTokQuotesStudio';
 import {
   PRESET_QUOTES,
   QUOTE_THEMES,
@@ -52,6 +54,7 @@ interface ToolsModalsProps {
   onTogglePrayerAlarm: (enabled: boolean) => void;
   onToggleDigitalAlarm: (enabled: boolean) => void;
   onChangeDigitalAlarms: (items: DigitalAlarm[]) => void;
+  onSendToVideoTemplate: (handoff: VideoTemplateHandoff) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -73,6 +76,7 @@ export function ToolsModals({
   onTogglePrayerAlarm,
   onToggleDigitalAlarm,
   onChangeDigitalAlarms,
+  onSendToVideoTemplate,
   onNotify,
 }: ToolsModalsProps) {
   // Savings state
@@ -96,6 +100,7 @@ export function ToolsModals({
   const [newAlarmTime, setNewAlarmTime] = useState('05:30');
 
   // Quotes state
+  const [quoteTab, setQuoteTab] = useState<'template' | 'tiktok'>('template');
   const [quoteTheme, setQuoteTheme] = useState<QuoteThemeId>(initialQuoteTheme);
   const [quoteText, setQuoteText] = useState(PRESET_QUOTES[0].text);
   const [quoteAuthor, setQuoteAuthor] = useState(PRESET_QUOTES[0].author);
@@ -569,16 +574,52 @@ export function ToolsModals({
             </div>
           )}
 
-          {/* 5. BIKIN POSTER KATA-KATA (QUOTES) — 10 Tema Gambar + Tokoh Miliarder */}
+          {/* 5. BIKIN POSTER KATA-KATA (QUOTES) — 10 Tema Gambar + Ambil Kata-Kata dari TikTok */}
           {activeTool === 'quotes' && (
             <div className="space-y-3">
-              <div className="mx-auto max-w-[240px] overflow-hidden rounded-xl border border-[#23304D] shadow-lg">
-                <canvas
-                  ref={quoteCanvasRef}
-                  className="block h-auto w-full"
-                  aria-label="Pratinjau Poster Quotes"
-                />
+              {/* Tab Switcher */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQuoteTab('template')}
+                  className={`rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                    quoteTab === 'template'
+                      ? 'bg-[#FACC15] text-[#080D18]'
+                      : 'border border-[#23304D] bg-[#0B1120] text-slate-300'
+                  }`}
+                >
+                  Template 10 Tema
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuoteTab('tiktok')}
+                  className={`rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                    quoteTab === 'tiktok'
+                      ? 'bg-[#22D3EE] text-[#042433]'
+                      : 'border border-[#23304D] bg-[#0B1120] text-slate-300'
+                  }`}
+                >
+                  Ambil Kata-Kata dari TikTok
+                </button>
               </div>
+
+              {quoteTab === 'tiktok' ? (
+                <TikTokQuotesStudio
+                  onSendToVideoTemplate={(handoff) => {
+                    onClose();
+                    onSendToVideoTemplate(handoff);
+                  }}
+                  onNotify={onNotify}
+                />
+              ) : (
+                <>
+                  <div className="mx-auto max-w-[240px] overflow-hidden rounded-xl border border-[#23304D] shadow-lg">
+                    <canvas
+                      ref={quoteCanvasRef}
+                      className="block h-auto w-full"
+                      aria-label="Pratinjau Poster Quotes"
+                    />
+                  </div>
 
               <div className="space-y-1.5">
                 <p className="text-xs font-bold text-[#FACC15]">Pilih 10 Tema Gambar</p>
@@ -667,6 +708,8 @@ export function ToolsModals({
                 <Download className="h-4 w-4" />
                 Download Poster Quotes HD
               </button>
+                </>
+              )}
             </div>
           )}
         </div>

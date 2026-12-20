@@ -1,4 +1,12 @@
-export type AppView = 'home' | 'musik' | 'editor' | 'drafts' | 'profil' | 'templates' | 'brand';
+export type AppView =
+  | 'home'
+  | 'musik'
+  | 'editor'
+  | 'drafts'
+  | 'profil'
+  | 'templates'
+  | 'brand'
+  | 'video_template';
 
 export type AspectRatioId =
   | '1:1'
@@ -350,3 +358,44 @@ export type ToolModalId =
   | 'fotocopy'
   | 'pasfoto'
   | 'apikey';
+
+export interface VideoTemplateHandoff {
+  id: string;
+  html?: string;
+  videoFile?: File | null;
+  videoUrl?: string | null;
+  photoDataUrl?: string | null;
+  overlayText?: string;
+  overlayAuthor?: string;
+  coverBox?: {
+    enabled: boolean;
+    mode: 'blur' | 'solid';
+    color: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  };
+}
+
+export interface TikTokQuoteHistoryItem {
+  id: string;
+  text: string;
+  author: string;
+  tiktokUrl?: string;
+  tiktokTitle?: string;
+  tiktokAuthor?: string;
+  photoDataUrl?: string | null;
+  keyword?: string;
+  createdAt: string;
+}
+
+export interface VideoExportHistoryItem {
+  id: string;
+  title: string;
+  durationSec: number;
+  format: '9:16' | '1:1' | '16:9';
+  fps: 24 | 30 | 60;
+  quality: '720p' | '1080p';
+  createdAt: string;
+}
